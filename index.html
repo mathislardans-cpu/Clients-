@@ -299,9 +299,7 @@ header{
       <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
       <span id="btnPeriodTxt">Période</span>
     </button>
-    <button class="hbtn" id="btnMapType" onclick="toggleMapType()" title="Changer le fond de carte">
-      🛰️
-    </button>
+
   </div>
 </header>
 
@@ -509,6 +507,30 @@ function initMap() {
   map._labelLayer = labelLayer;
 
   L.control.zoom({ position: 'topright' }).addTo(map);
+
+  // Bouton satellite sous le zoom
+  const MapTypeControl = L.Control.extend({
+    options: { position: 'topright' },
+    onAdd: function() {
+      const btn = L.DomUtil.create('button', 'leaflet-map-type-btn');
+      btn.id = 'btnMapType';
+      btn.title = 'Changer le fond de carte';
+      btn.textContent = '🛰️';
+      btn.style.cssText = `
+        display:block;width:34px;height:34px;margin-top:8px;
+        border-radius:8px;border:1px solid rgba(255,255,255,.12);
+        background:rgba(10,12,16,.85);backdrop-filter:blur(8px);
+        color:#fff;font-size:18px;cursor:pointer;line-height:34px;text-align:center;
+        box-shadow:0 2px 6px rgba(0,0,0,.4);
+      `;
+      L.DomEvent.on(btn, 'click', function(e) {
+        L.DomEvent.stopPropagation(e);
+        toggleMapType();
+      });
+      return btn;
+    }
+  });
+  new MapTypeControl().addTo(map);
 }
 
 function toggleMapType() {
@@ -518,15 +540,13 @@ function toggleMapType() {
     if (map._labelLayer) map.removeLayer(map._labelLayer);
     streetLayer.addTo(map);
     isSatellite = false;
-    btn.textContent = '🗺️';
-    btn.title = 'Vue satellite';
+    if (btn) { btn.textContent = '🗺️'; btn.title = 'Vue satellite'; }
   } else {
     map.removeLayer(streetLayer);
     satLayer.addTo(map);
     if (map._labelLayer) map._labelLayer.addTo(map);
     isSatellite = true;
-    btn.textContent = '🛰️';
-    btn.title = 'Vue normale';
+    if (btn) { btn.textContent = '🛰️'; btn.title = 'Vue normale'; }
   }
 }
 
