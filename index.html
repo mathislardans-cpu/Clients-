@@ -8,219 +8,283 @@
 <meta name="apple-mobile-web-app-title" content="ClientMap">
 <meta name="theme-color" content="#0a0c10">
 <title>ClientMap Pro</title>
-<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230a0c10'/><circle cx='50' cy='38' r='14' fill='%2300d4ff'/><path d='M50 52 C30 52 18 65 18 72 L82 72 C82 65 70 52 50 52Z' fill='%2300d4ff'/></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2316a34a'/><ellipse cx='50' cy='84' rx='32' ry='7' fill='%23166534'/><rect x='20' y='50' width='52' height='22' rx='9' fill='%23f97316'/><rect x='27' y='40' width='34' height='14' rx='6' fill='%23fb923c'/><path d='M57 44 L73 26' stroke='%23292524' stroke-width='5' stroke-linecap='round' fill='none'/><path d='M73 26 L80 29' stroke='%23292524' stroke-width='5' stroke-linecap='round' fill='none'/><circle cx='30' cy='74' r='11' fill='%231c1917'/><circle cx='30' cy='74' r='4' fill='%2357534e'/><circle cx='62' cy='74' r='11' fill='%231c1917'/><circle cx='62' cy='74' r='4' fill='%2357534e'/><rect x='22' y='67' width='48' height='6' rx='3' fill='%23d1d5db'/><rect x='64' y='42' width='9' height='12' rx='3' fill='%231c1917'/><path d='M8 88 Q11 82 14 88 Q17 82 20 88' stroke='%2322c55e' stroke-width='2.5' fill='none' stroke-linecap='round'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 :root{
-  --bg:#0a0c10;--surface:#111318;--surface2:#181c24;--border:rgba(255,255,255,0.07);
-  --accent:#00d4ff;--text:#e8eaf0;--muted:#6b7280;--danger:#ff4757;--success:#2ed573;
-  --sidebar-w:320px;
+  --bg:#0a0c10;--surf:#111318;--surf2:#181c24;--surf3:#1e222d;
+  --border:rgba(255,255,255,.07);--accent:#00d4ff;--text:#e8eaf0;
+  --muted:#6b7280;--danger:#ff4757;--ok:#2ed573;--warn:#ffa502;
+  --safe-top:env(safe-area-inset-top);--safe-bot:env(safe-area-inset-bottom);
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);height:100dvh;overflow:hidden;display:flex;flex-direction:column;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;}
 
-/* HEADER — épuré, juste logo + période */
+/* ══ HEADER ══ */
 header{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:0 16px;
-  padding-top:env(safe-area-inset-top);
-  height:calc(54px + env(safe-area-inset-top));
-  background:var(--surface);border-bottom:1px solid var(--border);
-  z-index:1000;flex-shrink:0;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:0 14px;padding-top:var(--safe-top);
+  height:calc(52px + var(--safe-top));
+  background:var(--surf);border-bottom:1px solid var(--border);
+  z-index:800;flex-shrink:0;
 }
-.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;display:flex;align-items:center;gap:8px;}
-.logo-dot{width:8px;height:8px;background:var(--accent);border-radius:50%;animation:pulse 2s infinite;}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:17px;display:flex;align-items:center;gap:7px;flex-shrink:0;}
+.ldot{width:8px;height:8px;background:var(--accent);border-radius:50%;animation:pulse 2s infinite;}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,212,255,.4)}50%{box-shadow:0 0 0 7px rgba(0,212,255,0)}}
+.hbtns{display:flex;align-items:center;gap:7px;}
+.hbtn{display:flex;align-items:center;gap:5px;padding:7px 11px;border-radius:11px;border:1px solid var(--border);background:var(--surf2);color:var(--muted);font-family:'DM Sans',sans-serif;font-weight:600;font-size:12px;cursor:pointer;white-space:nowrap;transition:all .2s;}
+.hbtn svg{width:14px;height:14px;flex-shrink:0;}
+.hbtn.period-on{background:rgba(255,71,87,.12);color:#ff4757;border-color:rgba(255,71,87,.3);}
+.hbtn.period-off{background:rgba(255,165,2,.1);color:var(--warn);border-color:rgba(255,165,2,.25);}
+.hbtn.map-sat{background:rgba(0,212,255,.1);color:var(--accent);border-color:rgba(0,212,255,.25);}
 
-.hdr-right{display:flex;align-items:center;gap:8px;}
-.cnt-pill{font-size:12px;color:var(--muted);background:var(--surface2);padding:4px 10px;border-radius:20px;border:1px solid var(--border);}
-.cnt-pill b{color:var(--accent);}
-
-.btn-period{
-  display:flex;align-items:center;gap:6px;
-  background:rgba(255,165,2,.12);color:#ffa502;
-  border:1px solid rgba(255,165,2,.3);
-  padding:8px 14px;border-radius:12px;
-  font-family:'DM Sans',sans-serif;font-weight:700;font-size:13px;
-  cursor:pointer;transition:all .2s;
-}
-.btn-period.active{background:rgba(255,71,87,.12);color:#ff4757;border-color:rgba(255,71,87,.3);}
-.btn-period svg{width:14px;height:14px;}
-
-/* PERIOD BAR */
-.period-bar{display:none;align-items:center;gap:12px;padding:10px 16px;background:rgba(255,165,2,.07);border-bottom:1px solid rgba(255,165,2,.15);flex-shrink:0;}
+/* ══ PERIOD BAR ══ */
+.period-bar{display:none;align-items:center;gap:10px;padding:9px 14px;background:rgba(255,165,2,.07);border-bottom:1px solid rgba(255,165,2,.15);flex-shrink:0;z-index:799;}
 .period-bar.show{display:flex;}
-.period-info{flex:1;}
-.period-title{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;color:#ffa502;margin-bottom:5px;}
-.progress-wrap{display:flex;align-items:center;gap:8px;}
-.progress-bar{flex:1;height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;}
-.progress-fill{height:100%;background:var(--success);border-radius:3px;transition:width .4s cubic-bezier(.34,1.2,.64,1);}
-.progress-txt{font-size:12px;color:var(--muted);white-space:nowrap;font-weight:600;}
-.btn-reset{display:flex;align-items:center;gap:5px;background:rgba(255,71,87,.1);color:#ff4757;border:1px solid rgba(255,71,87,.25);padding:7px 12px;border-radius:10px;font-family:'DM Sans',sans-serif;font-weight:600;font-size:12px;cursor:pointer;white-space:nowrap;flex-shrink:0;}
-.btn-reset svg{width:13px;height:13px;}
+.pinfo{flex:1;}
+.ptitle{font-family:'Syne',sans-serif;font-weight:700;font-size:12px;color:var(--warn);margin-bottom:4px;}
+.pwrap{display:flex;align-items:center;gap:8px;}
+.pbar{flex:1;height:5px;background:rgba(255,255,255,.07);border-radius:3px;overflow:hidden;}
+.pfill{height:100%;background:var(--ok);border-radius:3px;transition:width .4s cubic-bezier(.34,1.2,.64,1);}
+.ptxt{font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap;}
+.btn-reset{display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:9px;border:1px solid rgba(255,71,87,.25);background:rgba(255,71,87,.1);color:#ff4757;font-family:'DM Sans',sans-serif;font-weight:600;font-size:11px;cursor:pointer;flex-shrink:0;}
+.btn-reset svg{width:12px;height:12px;}
 
-/* LAYOUT */
-.main{display:flex;flex:1;overflow:hidden;position:relative;}
+/* ══ LAYOUT ══ */
+.app{flex:1;display:flex;overflow:hidden;position:relative;}
+#map{flex:1;position:relative;z-index:1;}
 
-/* DESKTOP: sidebar gauche */
-.sidebar{width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;z-index:500;}
-.sh{padding:14px 16px 12px;border-bottom:1px solid var(--border);}
-.st{font-family:'Syne',sans-serif;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px;}
-.sb{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:9px 13px;}
-.sb svg{flex-shrink:0;color:var(--muted);}
-.sb input{background:none;border:none;outline:none;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;width:100%;}
-.sb input::placeholder{color:var(--muted);}
-
-.cl{flex:1;overflow-y:auto;padding:8px 10px;padding-bottom:90px;}
+/* ══ DESKTOP SIDEBAR ══ */
+.sidebar{
+  width:310px;background:var(--surf);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;flex-shrink:0;z-index:400;
+}
+.sh-head{padding:12px 14px 10px;border-bottom:1px solid var(--border);}
+.sh-label{font-family:'Syne',sans-serif;font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:7px;}
+.search-wrap{display:flex;align-items:center;gap:7px;background:var(--surf2);border:1px solid var(--border);border-radius:11px;padding:8px 12px;}
+.search-wrap svg{flex-shrink:0;color:var(--muted);}
+.search-wrap input{background:none;border:none;outline:none;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;width:100%;}
+.search-wrap input::placeholder{color:var(--muted);}
+.cl{flex:1;overflow-y:auto;padding:6px 9px 80px;}
 .cl::-webkit-scrollbar{width:3px;}
 .cl::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
 
-/* CLIENT CARD */
-.cc{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:13px;cursor:pointer;transition:all .2s;border:1px solid transparent;margin-bottom:4px;position:relative;}
-.cc:hover{background:var(--surface2);border-color:var(--border);}
+/* ══ CLIENT CARD ══ */
+.cc{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:12px;cursor:pointer;transition:all .2s;border:1px solid transparent;margin-bottom:3px;position:relative;}
+.cc:hover{background:var(--surf2);border-color:var(--border);}
 .cc.active{background:rgba(0,212,255,.06);border-color:rgba(0,212,255,.2);}
-.cc.done{background:rgba(46,213,115,.04);border-color:rgba(46,213,115,.15);}
-.done-badge{display:none;position:absolute;top:9px;right:9px;width:20px;height:20px;background:var(--success);border-radius:50%;align-items:center;justify-content:center;}
-.done-badge svg{width:11px;height:11px;color:#000;}
-.cc.done .done-badge{display:flex;}
-.ca{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:14px;flex-shrink:0;}
-.cc.done .ca{opacity:.5;}
-.ci{flex:1;min-width:0;}
-.cn{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px;}
-.cc.done .cn{color:var(--muted);text-decoration:line-through;}
-.cad{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.cac{display:flex;gap:4px;opacity:0;transition:opacity .15s;flex-shrink:0;}
-.cc:hover .cac,.cc.active .cac{opacity:1;}
-.ib{width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;}
-.ib:hover{background:var(--surface2);color:var(--text);}
-.ib.d:hover{background:rgba(255,71,87,.1);border-color:var(--danger);color:var(--danger);}
-.ib.nav-ib:hover{background:rgba(51,204,255,.1);border-color:rgba(51,204,255,.4);color:#33ccff;}
-.ib svg{width:14px;height:14px;}
+.cc.done-c{background:rgba(46,213,115,.04);border-color:rgba(46,213,115,.15);}
+.cc-photo{width:38px;height:38px;border-radius:10px;object-fit:cover;flex-shrink:0;border:1px solid var(--border);}
+.cc-av{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:13px;flex-shrink:0;}
+.cc.done-c .cc-av,.cc.done-c .cc-photo{opacity:.5;}
+.cc-info{flex:1;min-width:0;}
+.cc-name{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:1px;}
+.cc.done-c .cc-name{color:var(--muted);text-decoration:line-through;}
+.cc-addr{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cc-actions{display:flex;gap:3px;opacity:0;transition:opacity .15s;flex-shrink:0;}
+.cc:hover .cc-actions,.cc.active .cc-actions{opacity:1;}
+.ib{width:28px;height:28px;border-radius:8px;border:1px solid var(--border);background:var(--surf);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.ib:hover{background:var(--surf2);color:var(--text);}
+.ib.del:hover{background:rgba(255,71,87,.1);border-color:var(--danger);color:var(--danger);}
+.ib.nav:hover{background:rgba(0,212,255,.1);border-color:var(--accent);color:var(--accent);}
+.ib svg{width:13px;height:13px;}
+.btn-val{display:none;align-items:center;gap:4px;padding:6px 10px;border-radius:9px;border:1px solid rgba(46,213,115,.3);background:rgba(46,213,115,.08);color:var(--ok);font-family:'DM Sans',sans-serif;font-weight:700;font-size:11px;cursor:pointer;white-space:nowrap;flex-shrink:0;}
+.btn-val.done-state{background:rgba(46,213,115,.2);}
+.btn-val svg{width:11px;height:11px;}
+.period-active .btn-val{display:flex;}
+.period-active .cc-actions{display:none;}
+.done-check{display:none;position:absolute;top:7px;right:7px;width:18px;height:18px;background:var(--ok);border-radius:50%;align-items:center;justify-content:center;}
+.done-check svg{width:10px;height:10px;color:#000;}
+.cc.done-c .done-check{display:flex;}
+.empty-state{text-align:center;padding:40px 16px;color:var(--muted);}
+.empty-state svg{width:44px;height:44px;margin-bottom:12px;opacity:.2;}
+.empty-state p{font-size:13px;line-height:1.7;}
 
-.btn-validate{display:none;align-items:center;gap:5px;padding:7px 12px;border-radius:10px;border:1px solid rgba(46,213,115,.3);background:rgba(46,213,115,.08);color:var(--success);font-family:'DM Sans',sans-serif;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;transition:all .2s;flex-shrink:0;}
-.btn-validate svg{width:12px;height:12px;}
-.btn-validate.done-state{background:rgba(46,213,115,.2);border-color:rgba(46,213,115,.5);}
-.period-active .btn-validate{display:flex;}
-.period-active .cac{display:none;}
+/* ══ MAP OVERLAY CONTROLS ══ */
+.map-controls{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:8px;z-index:500;}
+.map-ctrl-btn{width:40px;height:40px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:rgba(10,12,16,.85);backdrop-filter:blur(8px);color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:all .2s;}
+.map-ctrl-btn:hover{background:rgba(30,34,45,.95);}
+.map-ctrl-btn.active{border-color:rgba(0,212,255,.4);color:var(--accent);}
 
-.empty{text-align:center;padding:50px 20px;color:var(--muted);}
-.empty svg{width:48px;height:48px;margin-bottom:14px;opacity:.2;}
-.empty p{font-size:13px;line-height:1.6;}
-
-#map{flex:1;z-index:1;}
-
-/* ── FAB — GROS BOUTON FLOTTANT ── */
-.fab{
-  position:fixed;
-  bottom:calc(30px + env(safe-area-inset-bottom));
-  right:24px;
-  width:62px;height:62px;
-  background:var(--accent);
-  border:none;
-  border-radius:50%;
-  display:flex;align-items:center;justify-content:center;
-  cursor:pointer;
-  z-index:2000;
-  box-shadow:0 6px 24px rgba(0,212,255,.45), 0 2px 8px rgba(0,0,0,.4);
-  transition:all .2s cubic-bezier(.34,1.4,.64,1);
+/* ══ MOBILE DRAWER ══ */
+.drawer{
+  display:none;
+  position:absolute;bottom:0;left:0;right:0;
+  background:var(--surf);
+  border-radius:22px 22px 0 0;
+  border-top:1px solid var(--border);
+  z-index:600;
+  transition:transform .3s cubic-bezier(.32,1,.23,1);
+  will-change:transform;
 }
-.fab:active{transform:scale(.92);}
+.drawer-handle-wrap{padding:10px 0 4px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:grab;}
+.drawer-handle{width:38px;height:4px;background:rgba(255,255,255,.18);border-radius:2px;}
+.drawer-top{display:flex;align-items:center;justify-content:space-between;padding:0 14px 8px;}
+.drawer-count{font-size:12px;color:var(--muted);}
+.drawer-count b{color:var(--accent);}
+.drawer-search{display:flex;align-items:center;gap:7px;background:var(--surf2);border:1px solid var(--border);border-radius:11px;padding:8px 12px;margin:0 12px 6px;}
+.drawer-search svg{flex-shrink:0;color:var(--muted);}
+.drawer-search input{background:none;border:none;outline:none;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;width:100%;}
+.drawer-search input::placeholder{color:var(--muted);}
+.drawer-list{overflow-y:auto;padding:4px 9px;padding-bottom:calc(80px + var(--safe-bot));}
+.drawer-list::-webkit-scrollbar{display:none;}
+
+/* ══ FAB ══ */
+.fab{
+  position:fixed;right:20px;
+  bottom:calc(24px + var(--safe-bot));
+  width:60px;height:60px;border-radius:50%;
+  background:var(--accent);border:none;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;z-index:700;
+  box-shadow:0 6px 24px rgba(0,212,255,.4),0 2px 8px rgba(0,0,0,.5);
+  transition:all .25s cubic-bezier(.34,1.4,.64,1);
+}
+.fab:active{transform:scale(.9);}
 .fab svg{width:28px;height:28px;color:#000;stroke-width:2.5;}
 
-/* POPUP */
-.leaflet-popup-content-wrapper{background:var(--surface)!important;border:1px solid var(--border)!important;border-radius:16px!important;box-shadow:0 20px 40px rgba(0,0,0,.5)!important;color:var(--text)!important;font-family:'DM Sans',sans-serif!important;padding:0!important;}
-.leaflet-popup-content{margin:0!important;min-width:215px;}
-.leaflet-popup-tip{background:var(--surface)!important;}
-.pi{padding:15px;}
-.pn{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:4px;}
-.pa{font-size:12px;color:var(--muted);margin-bottom:5px;line-height:1.4;}
-.ph{font-size:12px;color:var(--accent);margin-bottom:11px;}
-.pbs{display:flex;gap:6px;flex-wrap:wrap;}
-.pb{flex:1;padding:8px 7px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px;}
-.pb.waze{background:rgba(51,204,255,.1);color:#33ccff;border-color:rgba(51,204,255,.25);}
-.pb.waze:hover{background:rgba(51,204,255,.2);}
-.pb.val{background:rgba(46,213,115,.1);color:var(--success);border-color:rgba(46,213,115,.25);}
+/* ══ POPUP ══ */
+.leaflet-popup-content-wrapper{background:var(--surf)!important;border:1px solid var(--border)!important;border-radius:18px!important;box-shadow:0 20px 50px rgba(0,0,0,.6)!important;color:var(--text)!important;font-family:'DM Sans',sans-serif!important;padding:0!important;}
+.leaflet-popup-content{margin:0!important;min-width:220px;max-width:280px;}
+.leaflet-popup-tip{background:var(--surf)!important;}
+.popup{padding:14px;}
+.popup-photo{width:100%;height:120px;object-fit:cover;border-radius:10px;margin-bottom:10px;border:1px solid var(--border);}
+.popup-name{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:3px;}
+.popup-addr{font-size:11px;color:var(--muted);margin-bottom:4px;line-height:1.4;}
+.popup-phone{font-size:11px;color:var(--accent);margin-bottom:9px;}
+.popup-note{font-size:11px;color:#555;margin-bottom:9px;}
+.popup-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(46,213,115,.12);color:var(--ok);border:1px solid rgba(46,213,115,.25);border-radius:6px;padding:3px 7px;font-size:10px;font-weight:700;margin-bottom:8px;}
+.popup-btns{display:flex;gap:5px;flex-wrap:wrap;}
+.pb{flex:1;min-width:0;padding:8px 6px;border-radius:10px;border:1px solid var(--border);background:var(--surf2);color:var(--text);font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:4px;transition:all .15s;white-space:nowrap;}
+.pb.nav{background:rgba(0,212,255,.1);color:var(--accent);border-color:rgba(0,212,255,.25);}
+.pb.val{background:rgba(46,213,115,.1);color:var(--ok);border-color:rgba(46,213,115,.25);}
 .pb.val.done{background:rgba(46,213,115,.2);}
 .pb.edit:hover{background:var(--accent);color:#000;border-color:var(--accent);}
 .pb.del:hover{background:var(--danger);border-color:var(--danger);color:#fff;}
 
-/* MODAL — remonte du bas comme une vraie sheet iOS */
-.mo{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(12px);z-index:9999;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;}
-.mo.open{opacity:1;pointer-events:all;}
-.modal{background:var(--surface);border:1px solid var(--border);border-radius:24px 24px 0 0;width:100%;max-width:520px;padding:8px 0 0;transform:translateY(100%);transition:transform .35s cubic-bezier(.32,1,.23,1);max-height:94dvh;display:flex;flex-direction:column;}
-.mo.open .modal{transform:translateY(0);}
-.drag-handle{width:40px;height:4px;background:rgba(255,255,255,.15);border-radius:2px;margin:0 auto 18px;}
-.modal-scroll{overflow-y:auto;padding:0 22px calc(22px + env(safe-area-inset-bottom));flex:1;}
-.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
-.mt{font-family:'Syne',sans-serif;font-weight:800;font-size:21px;}
-.mc{width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;}
-.mc svg{width:14px;height:14px;}
-.fg{margin-bottom:14px;}
-.fl{display:block;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px;}
-.fi{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:11px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;outline:none;transition:border-color .2s;}
+/* ══ MODAL ══ */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(12px);z-index:9000;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;}
+.overlay.open{opacity:1;pointer-events:all;}
+.sheet{background:var(--surf);border:1px solid var(--border);border-radius:24px 24px 0 0;width:100%;max-width:540px;transform:translateY(100%);transition:transform .35s cubic-bezier(.32,1,.23,1);display:flex;flex-direction:column;max-height:96dvh;}
+.overlay.open .sheet{transform:translateY(0);}
+.sheet-handle{width:38px;height:4px;background:rgba(255,255,255,.15);border-radius:2px;margin:10px auto 0;}
+.sheet-scroll{overflow-y:auto;padding:16px 20px calc(20px + var(--safe-bot));flex:1;}
+.sheet-scroll::-webkit-scrollbar{display:none;}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.modal-title{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;}
+.modal-close{width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.modal-close svg{width:14px;height:14px;}
+.fg{margin-bottom:14px;position:relative;}
+.fl{display:block;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.fi{width:100%;background:var(--surf2);border:1px solid var(--border);border-radius:12px;padding:11px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;outline:none;transition:border-color .2s;}
 .fi:focus{border-color:var(--accent);}
 .fi::placeholder{color:var(--muted);}
-.fr{display:flex;gap:12px;}
-.fr .fg{flex:1;}
-.gs{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:5px;min-height:18px;color:var(--muted);}
-.gs.l{color:var(--accent);}
-.gs.s{color:var(--success);}
-.gs.e{color:var(--danger);}
-.cp{display:flex;gap:8px;flex-wrap:wrap;}
-.co{width:30px;height:30px;border-radius:8px;border:2.5px solid transparent;cursor:pointer;transition:all .15s;}
-.co.sel{border-color:#fff;transform:scale(1.2);}
-.ma{display:flex;gap:10px;margin-top:20px;}
-.btn{flex:1;padding:14px;border-radius:14px;font-family:'DM Sans',sans-serif;font-weight:700;font-size:15px;cursor:pointer;border:none;transition:all .15s;}
-.bs{background:var(--surface2);color:var(--muted);border:1px solid var(--border);}
-.bp{background:var(--accent);color:#000;}
-.bp:active{transform:scale(.97);}
+.frow{display:flex;gap:10px;}
+.frow .fg{flex:1;}
 
-/* SHEETS */
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(10px);z-index:99999;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
-.sheet.open{opacity:1;pointer-events:all;}
-.sh-inner{background:var(--surface);border:1px solid var(--border);border-radius:22px 22px 0 0;width:100%;max-width:440px;padding:24px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .3s cubic-bezier(.34,1.2,.64,1);text-align:center;}
-.sheet.open .sh-inner{transform:translateY(0);}
-.sh-icon{font-size:44px;margin-bottom:13px;}
-.sh-title{font-family:'Syne',sans-serif;font-weight:800;font-size:21px;margin-bottom:8px;}
-.sh-sub{font-size:13px;color:var(--muted);margin-bottom:22px;line-height:1.6;}
-.sh-confirm{width:100%;padding:15px;border-radius:14px;background:rgba(255,71,87,.12);border:1px solid rgba(255,71,87,.3);color:#ff4757;font-family:'DM Sans',sans-serif;font-weight:700;font-size:15px;cursor:pointer;margin-bottom:8px;display:block;}
-.sh-cancel{width:100%;padding:14px;border-radius:14px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-family:'DM Sans',sans-serif;font-weight:600;font-size:14px;cursor:pointer;display:block;}
+/* Autocomplete dropdown */
+.autocomplete-drop{position:absolute;top:100%;left:0;right:0;background:var(--surf3);border:1px solid var(--border);border-radius:12px;z-index:100;overflow:hidden;display:none;box-shadow:0 10px 30px rgba(0,0,0,.4);margin-top:4px;}
+.autocomplete-drop.show{display:block;}
+.ac-item{padding:11px 14px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--border);transition:background .15s;line-height:1.3;}
+.ac-item:last-child{border-bottom:none;}
+.ac-item:hover{background:var(--surf2);}
+.ac-item strong{color:var(--accent);font-weight:600;}
+.ac-item small{color:var(--muted);font-size:11px;display:block;margin-top:2px;}
 
-/* ALL DONE */
-.alldone{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(14px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .3s;}
-.alldone.open{opacity:1;pointer-events:all;}
-.ad-box{background:var(--surface);border:1px solid rgba(46,213,115,.25);border-radius:26px;width:100%;max-width:340px;padding:36px 26px;text-align:center;transform:scale(.88);transition:transform .35s cubic-bezier(.34,1.4,.64,1);}
-.alldone.open .ad-box{transform:scale(1);}
-.ad-icon{font-size:60px;margin-bottom:18px;}
-.ad-title{font-family:'Syne',sans-serif;font-weight:800;font-size:24px;color:var(--success);margin-bottom:10px;}
-.ad-sub{font-size:14px;color:var(--muted);margin-bottom:26px;line-height:1.6;}
-.ad-btn{width:100%;padding:15px;border-radius:14px;background:var(--success);color:#000;font-family:'DM Sans',sans-serif;font-weight:700;font-size:15px;cursor:pointer;border:none;margin-bottom:10px;display:block;}
-.ad-btn2{width:100%;padding:14px;border-radius:14px;background:var(--surface2);color:var(--muted);font-family:'DM Sans',sans-serif;font-weight:600;font-size:14px;cursor:pointer;border:1px solid var(--border);display:block;}
+.geo-status{display:flex;align-items:center;gap:6px;font-size:11px;margin-top:5px;min-height:16px;}
+.geo-status.l{color:var(--accent);}
+.geo-status.s{color:var(--ok);}
+.geo-status.e{color:var(--danger);}
 
-.toast{position:fixed;bottom:calc(110px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(60px);background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:11px 20px;font-size:13px;font-weight:600;z-index:999999;transition:transform .3s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;}
+/* Photo upload */
+.photo-upload-zone{display:flex;align-items:center;gap:12px;}
+.photo-preview{width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--border);flex-shrink:0;display:none;}
+.photo-preview.show{display:block;}
+.photo-btns{display:flex;flex-direction:column;gap:6px;flex:1;}
+.photo-btn{display:flex;align-items:center;gap:7px;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surf2);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;}
+.photo-btn:hover{border-color:var(--accent);color:var(--accent);}
+.photo-btn svg{width:15px;height:15px;flex-shrink:0;}
+.photo-remove{color:var(--danger);border-color:rgba(255,71,87,.2);background:rgba(255,71,87,.05);display:none;}
+.photo-remove.show{display:flex;}
+
+/* Color picker */
+.colors{display:flex;gap:8px;flex-wrap:wrap;}
+.clr{width:28px;height:28px;border-radius:8px;border:2.5px solid transparent;cursor:pointer;transition:all .15s;}
+.clr.sel{border-color:#fff;transform:scale(1.2);}
+
+/* Modal actions */
+.modal-actions{display:flex;gap:10px;margin-top:18px;}
+.btn{flex:1;padding:13px;border-radius:13px;font-family:'DM Sans',sans-serif;font-weight:700;font-size:15px;cursor:pointer;border:none;transition:all .15s;}
+.btn-sec{background:var(--surf2);color:var(--muted);border:1px solid var(--border);}
+.btn-pri{background:var(--accent);color:#000;}
+.btn-pri:active{transform:scale(.97);}
+
+/* ══ NAV SHEET ══ */
+.nav-sheet-inner{padding:22px 20px calc(22px + var(--safe-bot));text-align:left;}
+.nav-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:5px;}
+.nav-client-name{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;margin-bottom:3px;}
+.nav-client-addr{font-size:12px;color:var(--muted);margin-bottom:18px;line-height:1.4;}
+.nav-options{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;}
+.nav-opt{display:flex;align-items:center;gap:13px;padding:14px 15px;border-radius:14px;border:1px solid var(--border);background:var(--surf2);cursor:pointer;transition:background .15s;}
+.nav-opt:hover{background:var(--surf3);}
+.nav-opt-icon{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.nav-opt-info{flex:1;}
+.nav-opt-name{font-weight:700;font-size:14px;margin-bottom:1px;}
+.nav-opt-sub{font-size:11px;color:var(--muted);}
+.nav-opt-arr{font-size:20px;color:var(--muted);}
+.nav-cancel{width:100%;padding:13px;border-radius:13px;background:var(--surf2);border:1px solid var(--border);color:var(--muted);font-family:'DM Sans',sans-serif;font-weight:600;font-size:14px;cursor:pointer;}
+
+/* ══ CONFIRM ══ */
+.confirm-inner{padding:26px 20px calc(26px + var(--safe-bot));text-align:center;}
+.confirm-icon{font-size:44px;margin-bottom:13px;}
+.confirm-title{font-family:'Syne',sans-serif;font-weight:800;font-size:21px;margin-bottom:8px;}
+.confirm-sub{font-size:13px;color:var(--muted);margin-bottom:22px;line-height:1.6;}
+.confirm-yes{width:100%;padding:15px;border-radius:14px;background:rgba(255,71,87,.12);border:1px solid rgba(255,71,87,.3);color:#ff4757;font-family:'DM Sans',sans-serif;font-weight:700;font-size:15px;cursor:pointer;margin-bottom:8px;display:block;}
+.confirm-no{width:100%;padding:14px;border-radius:14px;background:var(--surf2);border:1px solid var(--border);color:var(--muted);font-family:'DM Sans',sans-serif;font-weight:600;font-size:14px;cursor:pointer;display:block;}
+
+/* ══ ALL DONE ══ */
+.alldone-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(14px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .3s;}
+.alldone-overlay.open{opacity:1;pointer-events:all;}
+.alldone-box{background:var(--surf);border:1px solid rgba(46,213,115,.25);border-radius:26px;width:100%;max-width:340px;padding:36px 26px;text-align:center;transform:scale(.88);transition:transform .35s cubic-bezier(.34,1.4,.64,1);}
+.alldone-overlay.open .alldone-box{transform:scale(1);}
+.alldone-icon{font-size:58px;margin-bottom:16px;}
+.alldone-title{font-family:'Syne',sans-serif;font-weight:800;font-size:24px;color:var(--ok);margin-bottom:10px;}
+.alldone-sub{font-size:14px;color:var(--muted);margin-bottom:26px;line-height:1.6;}
+.alldone-new{width:100%;padding:15px;border-radius:14px;background:var(--ok);color:#000;font-family:'DM Sans',sans-serif;font-weight:700;font-size:15px;cursor:pointer;border:none;margin-bottom:10px;display:block;}
+.alldone-close{width:100%;padding:14px;border-radius:14px;background:var(--surf2);color:var(--muted);font-family:'DM Sans',sans-serif;font-weight:600;font-size:14px;cursor:pointer;border:1px solid var(--border);display:block;}
+
+/* ══ TOAST ══ */
+.toast{position:fixed;bottom:calc(100px + var(--safe-bot));left:50%;transform:translateX(-50%) translateY(50px);background:var(--surf);border:1px solid var(--border);border-radius:14px;padding:11px 20px;font-size:13px;font-weight:600;z-index:99999;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);pointer-events:none;}
 .toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
-.toast.success{border-color:var(--success);color:var(--success);}
-.toast.error{border-color:var(--danger);color:var(--danger);}
-.toast.info{border-color:#33ccff;color:#33ccff;}
+.toast.ok{border-color:var(--ok);color:var(--ok);}
+.toast.err{border-color:var(--danger);color:var(--danger);}
+.toast.info{border-color:var(--accent);color:var(--accent);}
 
-.leaflet-control-zoom{border:1px solid var(--border)!important;border-radius:10px!important;overflow:hidden;}
-.leaflet-control-zoom a{background:var(--surface)!important;color:var(--text)!important;border:none!important;border-bottom:1px solid var(--border)!important;}
+/* Leaflet overrides */
+.leaflet-control-zoom{border:1px solid rgba(255,255,255,.1)!important;border-radius:11px!important;overflow:hidden;background:rgba(10,12,16,.8)!important;backdrop-filter:blur(6px);}
+.leaflet-control-zoom a{background:transparent!important;color:var(--text)!important;border:none!important;border-bottom:1px solid rgba(255,255,255,.08)!important;}
 .leaflet-control-zoom a:last-child{border-bottom:none!important;}
-.leaflet-control-attribution{display:none;}
-.spin{width:12px;height:12px;border:2px solid rgba(0,212,255,.2);border-top-color:var(--accent);border-radius:50%;animation:sp .6s linear infinite;}
+.leaflet-control-attribution{display:none!important;}
+
+.spin{width:12px;height:12px;border:2px solid rgba(0,212,255,.2);border-top-color:var(--accent);border-radius:50%;animation:sp .6s linear infinite;display:inline-block;}
 @keyframes sp{to{transform:rotate(360deg)}}
 
-/* MOBILE — vue carte en haut, liste en bas */
+/* ══ MOBILE ══ */
 @media(max-width:640px){
-  :root{--sidebar-w:100%;}
-  .main{flex-direction:column;}
-  #map{height:50dvh;width:100%;flex-shrink:0;}
-  .sidebar{height:50dvh;border-right:none;border-top:1px solid var(--border);}
-  .fab{bottom:calc(20px + env(safe-area-inset-bottom));right:20px;width:58px;height:58px;}
-  .fab svg{width:26px;height:26px;}
+  .sidebar{display:none;}
+  .drawer{display:block;}
+  #map{height:100%;width:100%;}
+  .app{position:relative;}
+  .fab{bottom:calc(20px + var(--safe-bot));}
+}
+/* ══ DESKTOP ══ */
+@media(min-width:641px){
+  .drawer{display:none!important;}
+  .sidebar{display:flex;}
   .cl{padding-bottom:80px;}
 }
 </style>
@@ -228,357 +292,722 @@ header{
 <body>
 
 <header>
-  <div class="logo"><div class="logo-dot"></div>ClientMap Pro</div>
-  <div class="hdr-right">
-    <div class="cnt-pill"><b id="cnt">0</b> clients</div>
-    <button class="btn-period" id="btnPeriod" onclick="togglePeriod()">
+  <div class="logo"><div class="ldot"></div>ClientMap Pro</div>
+  <div class="hbtns">
+    <div style="font-size:11px;color:var(--muted);background:var(--surf2);padding:4px 9px;border-radius:20px;border:1px solid var(--border)"><b id="hdrCount" style="color:var(--accent)">0</b> clients</div>
+    <button class="hbtn period-off" id="btnPeriod" onclick="togglePeriod()">
       <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-      Période
+      <span id="btnPeriodTxt">Période</span>
+    </button>
+    <button class="hbtn" id="btnMapType" onclick="toggleMapType()" title="Changer le fond de carte">
+      🛰️
     </button>
   </div>
 </header>
 
 <div class="period-bar" id="periodBar">
-  <div class="period-info">
-    <div class="period-title">🚗 Période en cours</div>
-    <div class="progress-wrap">
-      <div class="progress-bar"><div class="progress-fill" id="pFill" style="width:0%"></div></div>
-      <div class="progress-txt" id="pTxt">0 / 0</div>
+  <div class="pinfo">
+    <div class="ptitle">🚗 Période en cours</div>
+    <div class="pwrap">
+      <div class="pbar"><div class="pfill" id="pfill" style="width:0%"></div></div>
+      <div class="ptxt" id="ptxt">0 / 0</div>
     </div>
   </div>
   <button class="btn-reset" onclick="askReset()">
     <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-    Remise à zéro
+    Zéro
   </button>
 </div>
 
-<div class="main">
+<div class="app">
+  <!-- DESKTOP SIDEBAR -->
   <aside class="sidebar" id="sidebar">
-    <div class="sh">
-      <div class="st">Clients enregistrés</div>
-      <div class="sb">
+    <div class="sh-head">
+      <div class="sh-label">Clients</div>
+      <div class="search-wrap">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input type="text" id="search" placeholder="Rechercher un client..." oninput="filter()">
+        <input type="text" id="desktopSearch" placeholder="Rechercher..." oninput="renderList()">
       </div>
     </div>
-    <div class="cl" id="list"></div>
+    <div class="cl" id="desktopList"></div>
   </aside>
+
+  <!-- MAP -->
   <div id="map"></div>
+
+  <!-- MOBILE DRAWER -->
+  <div class="drawer" id="drawer">
+    <div class="drawer-handle-wrap" id="drawerHandle">
+      <div class="drawer-handle"></div>
+    </div>
+    <div class="drawer-top">
+      <div class="drawer-count"><b id="drawerCount">0</b> clients enregistrés</div>
+    </div>
+    <div class="drawer-search">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="mobileSearch" placeholder="Rechercher..." oninput="renderList()">
+    </div>
+    <div class="drawer-list" id="mobileList"></div>
+  </div>
 </div>
 
-<!-- FAB — GROS BOUTON + -->
-<button class="fab" onclick="openAdd()" title="Ajouter un client">
+<!-- FAB -->
+<button class="fab" onclick="openAdd()">
   <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
 </button>
 
-<!-- Modal ajout/modif -->
-<div class="mo" id="mo">
-  <div class="modal">
-    <div class="modal-scroll">
-      <div class="drag-handle"></div>
-      <div class="mh">
-        <div class="mt" id="mt">Nouveau client</div>
-        <button class="mc" onclick="closeModal()"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+<!-- ADD/EDIT MODAL -->
+<div class="overlay" id="moAdd">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-scroll">
+      <div class="modal-head">
+        <div class="modal-title" id="moAddTitle">Nouveau client</div>
+        <button class="modal-close" onclick="closeAdd()"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
+
+      <div class="fg">
+        <label class="fl">📷 Photo de la maison</label>
+        <div class="photo-upload-zone">
+          <img class="photo-preview" id="photoPreview" alt="">
+          <div class="photo-btns">
+            <label class="photo-btn">
+              <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Prendre une photo / Galerie
+              <input type="file" accept="image/*" capture="environment" id="photoInput" onchange="onPhotoChange(event)" style="display:none">
+            </label>
+            <button class="photo-btn photo-remove" id="photoRemoveBtn" onclick="removePhoto()">
+              <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M19 6l-1 14H6L5 6"/></svg>
+              Supprimer la photo
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div class="fg"><label class="fl">Nom complet *</label><input class="fi" id="fName" placeholder="Jean Dupont" type="text"></div>
       <div class="fg"><label class="fl">Téléphone</label><input class="fi" id="fPhone" placeholder="+33 6 00 00 00 00" type="tel"></div>
+
       <div class="fg">
-        <label class="fl">Adresse</label>
-        <input class="fi" id="fAddr" placeholder="12 Rue de la Paix, Paris" type="text" oninput="onAddr()">
-        <div class="gs" id="gs"></div>
+        <label class="fl">Adresse (avec suggestions)</label>
+        <input class="fi" id="fAddr" placeholder="Commencez à taper l'adresse..." type="text" autocomplete="off" oninput="onAddrInput()">
+        <div class="autocomplete-drop" id="acDrop"></div>
+        <div class="geo-status" id="geoStatus"></div>
       </div>
-      <div class="fr">
+
+      <div class="frow">
         <div class="fg"><label class="fl">Ville</label><input class="fi" id="fCity" placeholder="Paris" type="text"></div>
         <div class="fg"><label class="fl">Code postal</label><input class="fi" id="fZip" placeholder="75001" type="text"></div>
       </div>
-      <div class="fg"><label class="fl">Couleur du marqueur</label><div class="cp" id="cp"></div></div>
+
+      <div class="fg"><label class="fl">Couleur du marqueur</label><div class="colors" id="colorPicker"></div></div>
       <div class="fg"><label class="fl">Note</label><input class="fi" id="fNote" placeholder="Info complémentaire..." type="text"></div>
-      <div class="ma">
-        <button class="btn bs" onclick="closeModal()">Annuler</button>
-        <button class="btn bp" onclick="save()">Enregistrer</button>
+
+      <div class="modal-actions">
+        <button class="btn btn-sec" onclick="closeAdd()">Annuler</button>
+        <button class="btn btn-pri" onclick="saveClient()">Enregistrer</button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Confirm reset -->
-<div class="sheet" id="confirmSheet">
-  <div class="sh-inner">
-    <div class="sh-icon">🔄</div>
-    <div class="sh-title">Remettre à zéro ?</div>
-    <div class="sh-sub">Toutes les adresses validées repasseront à l'état initial.</div>
-    <button class="sh-confirm" onclick="doReset()">Oui, remettre à zéro</button>
-    <button class="sh-cancel" onclick="closeConfirm()">Annuler</button>
+<!-- NAV SHEET -->
+<div class="overlay" id="moNav">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="nav-sheet-inner">
+      <div class="nav-label">Naviguer vers</div>
+      <div class="nav-client-name" id="navName"></div>
+      <div class="nav-client-addr" id="navAddr"></div>
+      <div class="nav-options">
+        <button class="nav-opt" onclick="doNav('waze')">
+          <div class="nav-opt-icon" style="background:rgba(51,204,255,.12)">🗺️</div>
+          <div class="nav-opt-info"><div class="nav-opt-name" style="color:#33ccff">Waze</div><div class="nav-opt-sub">Trafic en temps réel</div></div>
+          <div class="nav-opt-arr">›</div>
+        </button>
+        <button class="nav-opt" onclick="doNav('apple')">
+          <div class="nav-opt-icon" style="background:rgba(52,120,246,.12)">🧭</div>
+          <div class="nav-opt-info"><div class="nav-opt-name" style="color:#5b9bf8">Plans Apple</div><div class="nav-opt-sub">App native iPhone</div></div>
+          <div class="nav-opt-arr">›</div>
+        </button>
+        <button class="nav-opt" onclick="doNav('google')">
+          <div class="nav-opt-icon" style="background:rgba(234,67,53,.12)">📍</div>
+          <div class="nav-opt-info"><div class="nav-opt-name" style="color:#ea4335">Google Maps</div><div class="nav-opt-sub">Navigation Google</div></div>
+          <div class="nav-opt-arr">›</div>
+        </button>
+      </div>
+      <button class="nav-cancel" onclick="closeNav()">Annuler</button>
+    </div>
   </div>
 </div>
 
-<!-- All done -->
-<div class="alldone" id="alldone">
-  <div class="ad-box">
-    <div class="ad-icon">🎉</div>
-    <div class="ad-title">Période terminée !</div>
-    <div class="ad-sub" id="adSub">Toutes les adresses ont été validées !</div>
-    <button class="ad-btn" onclick="doReset();closeAlldone()">Nouvelle période</button>
-    <button class="ad-btn2" onclick="closeAlldone()">Fermer</button>
+<!-- CONFIRM RESET -->
+<div class="overlay" id="moConfirm">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="confirm-inner">
+      <div class="confirm-icon">🔄</div>
+      <div class="confirm-title">Remettre à zéro ?</div>
+      <div class="confirm-sub">Toutes les adresses validées repasseront à l'état initial.</div>
+      <button class="confirm-yes" onclick="doReset()">Oui, remettre à zéro</button>
+      <button class="confirm-no" onclick="closeOverlay('moConfirm')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- ALL DONE -->
+<div class="alldone-overlay" id="allDone">
+  <div class="alldone-box">
+    <div class="alldone-icon">🎉</div>
+    <div class="alldone-title">Période terminée !</div>
+    <div class="alldone-sub" id="allDoneSub">Toutes les adresses validées !</div>
+    <button class="alldone-new" onclick="doReset();closeOverlay('allDone')">Nouvelle période</button>
+    <button class="alldone-close" onclick="closeOverlay('allDone')">Fermer</button>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script>
-const COLORS=[{h:'#00d4ff'},{h:'#ff6b35'},{h:'#ff4757'},{h:'#2ed573'},{h:'#ffa502'},{h:'#a29bfe'},{h:'#fd79a8'},{h:'#ffffff'}];
-const KEY='clientmap_v2';
-let clients=[],markers={},map,editId=null,gTimer=null,coords=null,activeId=null,selColor=COLORS[0].h,periodActive=false;
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+const KEY = 'clientmap_v3';
+const COLORS = ['#00d4ff','#ff6b35','#ff4757','#2ed573','#ffa502','#a29bfe','#fd79a8','#f9c74f','#ffffff'];
+let clients = [], markers = {}, map, editId = null, activeId = null;
+let selColor = COLORS[0], photoData = null;
+let periodActive = false;
+let navClient = null;
+let acTimer = null, acCoords = null;
+let isSatellite = true;
+let satLayer, streetLayer;
 
-// ── STORAGE ──
-function save2disk(){try{localStorage.setItem(KEY,JSON.stringify({clients,periodActive}));}catch(e){}}
-function loadFromDisk(){
-  try{
-    const r=localStorage.getItem(KEY);
-    if(r){const d=JSON.parse(r);clients=d.clients||[];periodActive=d.periodActive||false;}
-  }catch{clients=[];periodActive=false;}
+// ═══════════════════════════════════════════
+// STORAGE
+// ═══════════════════════════════════════════
+function saveData() {
+  try { localStorage.setItem(KEY, JSON.stringify({ clients, periodActive })); } catch(e) {}
+}
+function loadData() {
+  try {
+    const r = localStorage.getItem(KEY);
+    if (r) { const d = JSON.parse(r); clients = d.clients||[]; periodActive = d.periodActive||false; }
+  } catch(e) { clients = []; periodActive = false; }
 }
 
-// ── MAP ──
-function initMap(){
-  map=L.map('map',{zoomControl:true,attributionControl:false}).setView([46.6,1.88],6);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}).addTo(map);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',opacity:.8}).addTo(map);
+// ═══════════════════════════════════════════
+// MAP
+// ═══════════════════════════════════════════
+function initMap() {
+  map = L.map('map', { zoomControl: false, attributionControl: false }).setView([46.6, 1.88], 6);
+
+  satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 });
+  streetLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd' });
+  const labelLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', opacity: .85 });
+
+  satLayer.addTo(map);
+  labelLayer.addTo(map);
+  map._labelLayer = labelLayer;
+
+  L.control.zoom({ position: 'topright' }).addTo(map);
 }
 
-function mkIcon(color,done){
-  const c=done?'#2ed573':color;
-  const inner=done
-    ?`<svg width="12" height="12" fill="none" stroke="#000" stroke-width="3" viewBox="0 0 24 24" style="transform:rotate(45deg)"><path d="M20 6 9 17l-5-5"/></svg>`
-    :`<div style="width:12px;height:12px;background:rgba(255,255,255,.9);border-radius:50%;transform:rotate(45deg)"></div>`;
+function toggleMapType() {
+  const btn = document.getElementById('btnMapType');
+  if (isSatellite) {
+    map.removeLayer(satLayer);
+    if (map._labelLayer) map.removeLayer(map._labelLayer);
+    streetLayer.addTo(map);
+    isSatellite = false;
+    btn.textContent = '🗺️';
+    btn.title = 'Vue satellite';
+  } else {
+    map.removeLayer(streetLayer);
+    satLayer.addTo(map);
+    if (map._labelLayer) map._labelLayer.addTo(map);
+    isSatellite = true;
+    btn.textContent = '🛰️';
+    btn.title = 'Vue normale';
+  }
+}
+
+function mkIcon(color, done) {
+  const c = done ? '#2ed573' : color;
+  const inner = done
+    ? `<svg width="12" height="12" fill="none" stroke="#000" stroke-width="3.5" viewBox="0 0 24 24" style="transform:rotate(45deg)"><path d="M20 6 9 17l-5-5"/></svg>`
+    : `<div style="width:11px;height:11px;background:rgba(255,255,255,.92);border-radius:50%;transform:rotate(45deg)"></div>`;
   return L.divIcon({
-    html:`<div style="display:flex;flex-direction:column;align-items:center">
-      <div style="width:36px;height:36px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${c};display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.45);border:2px solid rgba(255,255,255,${done?'.7':'.3'})">${inner}</div>
+    html: `<div style="display:flex;flex-direction:column;align-items:center">
+      <div style="width:36px;height:36px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${c};display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,.5);border:2px solid rgba(255,255,255,${done?.6:.3})">${inner}</div>
       <div style="width:9px;height:4px;background:rgba(0,0,0,.3);border-radius:50%;margin-top:2px;filter:blur(2px)"></div>
     </div>`,
-    className:'',iconSize:[36,44],iconAnchor:[18,44],popupAnchor:[0,-46]
+    className: '', iconSize: [36, 44], iconAnchor: [18, 44], popupAnchor: [0, -46]
   });
 }
 
-function pHtml(c){
-  const hasLoc=c.lat&&c.lng;const isDone=!!c.done;
-  return `<div class="pi">
-    ${isDone?`<div style="display:inline-flex;align-items:center;gap:4px;background:rgba(46,213,115,.12);color:#2ed573;border:1px solid rgba(46,213,115,.3);border-radius:7px;padding:3px 8px;font-size:10px;font-weight:700;margin-bottom:8px">✓ VALIDÉ</div>`:''}
-    <div class="pn">${esc(c.name)}</div>
-    <div class="pa">${esc(addr(c))}</div>
-    ${c.phone?`<div class="ph">📞 ${esc(c.phone)}</div>`:''}
-    ${c.note?`<div class="pa" style="color:#555;margin-bottom:9px">💬 ${esc(c.note)}</div>`:''}
-    <div class="pbs">
-      ${hasLoc?`<button class="pb waze" onclick="openWaze('${c.id}')">🗺️ Waze</button>`:''}
-      ${periodActive?`<button class="pb val${isDone?' done':''}" onclick="toggleDone('${c.id}')">${isDone?'✓ Validé':'✓ Valider'}</button>`:''}
-      <button class="pb edit" onclick="editClient('${c.id}')">✏️</button>
+function buildPopup(c) {
+  const isDone = !!c.done;
+  return `<div class="popup">
+    ${c.photo ? `<img class="popup-photo" src="${c.photo}" alt="Photo">` : ''}
+    ${isDone ? `<div class="popup-badge">✓ VALIDÉ</div>` : ''}
+    <div class="popup-name">${esc(c.name)}</div>
+    <div class="popup-addr">${esc(fullAddr(c))}</div>
+    ${c.phone ? `<div class="popup-phone">📞 ${esc(c.phone)}</div>` : ''}
+    ${c.note ? `<div class="popup-note">💬 ${esc(c.note)}</div>` : ''}
+    <div class="popup-btns">
+      ${c.lat ? `<button class="pb nav" onclick="openNav('${c.id}')">🧭 Naviguer</button>` : ''}
+      ${periodActive ? `<button class="pb val${isDone?' done':''}" onclick="toggleDone('${c.id}')">${isDone?'✓ Validé':'✓ Valider'}</button>` : ''}
+      <button class="pb edit" onclick="openEdit('${c.id}')">✏️</button>
       <button class="pb del" onclick="delClient('${c.id}')">🗑</button>
     </div>
   </div>`;
 }
 
-function addMarker(c){
-  if(!c.lat||!c.lng)return;
-  const m=L.marker([c.lat,c.lng],{icon:mkIcon(c.color||COLORS[0].h,!!c.done)}).addTo(map);
-  m.bindPopup(pHtml(c),{maxWidth:270,className:''});
-  m.on('click',()=>setActive(c.id));
-  markers[c.id]=m;
+function addMarker(c) {
+  if (!c.lat || !c.lng) return;
+  const m = L.marker([c.lat, c.lng], { icon: mkIcon(c.color || COLORS[0], !!c.done) }).addTo(map);
+  m.bindPopup(buildPopup(c), { maxWidth: 290, className: '' });
+  m.on('click', () => setActive(c.id));
+  markers[c.id] = m;
 }
-function rmMarker(id){if(markers[id]){map.removeLayer(markers[id]);delete markers[id];}}
-function refreshMarker(c){rmMarker(c.id);addMarker(c);}
+function rmMarker(id) { if (markers[id]) { map.removeLayer(markers[id]); delete markers[id]; } }
+function refreshMarker(c) { rmMarker(c.id); addMarker(c); if (markers[c.id]) markers[c.id].openPopup(); }
 
-// ── PÉRIODE ──
-function togglePeriod(){
-  periodActive=!periodActive;save2disk();updatePeriodUI();render();
-  toast(periodActive?'Période démarrée 🚗':'Période arrêtée','info');
+// ═══════════════════════════════════════════
+// PÉRIODE
+// ═══════════════════════════════════════════
+function togglePeriod() {
+  periodActive = !periodActive;
+  saveData(); updatePeriodUI(); renderList();
+  toast(periodActive ? '🚗 Période démarrée' : 'Période arrêtée', 'info');
 }
-function updatePeriodUI(){
-  const btn=document.getElementById('btnPeriod');
-  const bar=document.getElementById('periodBar');
-  const sb=document.getElementById('sidebar');
-  if(periodActive){
-    btn.classList.add('active');
-    btn.innerHTML=`<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg> Arrêter`;
-    bar.classList.add('show');sb.classList.add('period-active');
-  }else{
-    btn.classList.remove('active');
-    btn.innerHTML=`<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Période`;
-    bar.classList.remove('show');sb.classList.remove('period-active');
+function updatePeriodUI() {
+  const btn = document.getElementById('btnPeriod');
+  const bar = document.getElementById('periodBar');
+  const sb = document.getElementById('sidebar');
+  if (periodActive) {
+    btn.className = 'hbtn period-on';
+    btn.querySelector('svg').outerHTML;
+    document.getElementById('btnPeriodTxt').textContent = 'Arrêter';
+    bar.classList.add('show'); sb?.classList.add('period-active');
+  } else {
+    btn.className = 'hbtn period-off';
+    document.getElementById('btnPeriodTxt').textContent = 'Période';
+    bar.classList.remove('show'); sb?.classList.remove('period-active');
   }
   updateProgress();
 }
-function updateProgress(){
-  const total=clients.length,done=clients.filter(c=>c.done).length;
-  const pct=total>0?Math.round(done/total*100):0;
-  document.getElementById('pFill').style.width=pct+'%';
-  document.getElementById('pTxt').textContent=`${done} / ${total}`;
-  if(periodActive&&total>0&&done===total)setTimeout(showAlldone,600);
+function updateProgress() {
+  const total = clients.length, done = clients.filter(c => c.done).length;
+  const pct = total > 0 ? Math.round(done / total * 100) : 0;
+  document.getElementById('pfill').style.width = pct + '%';
+  document.getElementById('ptxt').textContent = `${done} / ${total}`;
+  if (periodActive && total > 0 && done === total) setTimeout(showAllDone, 600);
 }
-function toggleDone(id){
-  const c=clients.find(x=>x.id===id);if(!c)return;
-  c.done=!c.done;save2disk();refreshMarker(c);map.closePopup();updateProgress();renderList();
-  if(c.done)toast(`✓ ${c.name} validé !`,'success');
+function toggleDone(id) {
+  const c = clients.find(x => x.id === id);
+  if (!c) return;
+  c.done = !c.done; saveData();
+  refreshMarker(c); map.closePopup();
+  updateProgress(); renderList();
+  if (c.done) toast(`✓ ${c.name} validé !`, 'ok');
 }
-function askReset(){document.getElementById('confirmSheet').classList.add('open');}
-function closeConfirm(){document.getElementById('confirmSheet').classList.remove('open');}
-function doReset(){
-  clients.forEach(c=>c.done=false);save2disk();
-  clients.forEach(c=>{rmMarker(c.id);addMarker(c);});
-  updateProgress();renderList();closeConfirm();toast('Remis à zéro ✓','success');
+function askReset() { openOverlay('moConfirm'); }
+function doReset() {
+  clients.forEach(c => c.done = false); saveData();
+  clients.forEach(c => { rmMarker(c.id); addMarker(c); });
+  updateProgress(); renderList(); closeOverlay('moConfirm');
+  toast('Remis à zéro ✓', 'ok');
 }
-function showAlldone(){
-  const done=clients.filter(c=>c.done).length;
-  document.getElementById('adSub').textContent=`${done} adresse${done>1?'s':''} validée${done>1?'s':''}. Bravo !`;
-  document.getElementById('alldone').classList.add('open');
+function showAllDone() {
+  const done = clients.filter(c => c.done).length;
+  document.getElementById('allDoneSub').textContent = `${done} adresse${done > 1 ? 's' : ''} validée${done > 1 ? 's' : ''} avec succès. Bravo !`;
+  document.getElementById('allDone').classList.add('open');
 }
-function closeAlldone(){document.getElementById('alldone').classList.remove('open');}
 
-// ── WAZE ──
-function openWaze(id){
-  const c=clients.find(x=>x.id===id);if(!c?.lat)return;
-  window.location.href=`waze://?ll=${c.lat},${c.lng}&navigate=yes`;
-  setTimeout(()=>window.open(`https://waze.com/ul?ll=${c.lat},${c.lng}&navigate=yes`,'_blank'),1500);
+// ═══════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════
+function openNav(id) {
+  navClient = clients.find(c => c.id === id);
+  if (!navClient) return;
+  document.getElementById('navName').textContent = navClient.name;
+  document.getElementById('navAddr').textContent = fullAddr(navClient);
   map.closePopup();
+  openOverlay('moNav');
+}
+function closeNav() { closeOverlay('moNav'); navClient = null; }
+function doNav(app) {
+  if (!navClient) return;
+  const lat = navClient.lat, lng = navClient.lng;
+  const q = encodeURIComponent(fullAddr(navClient));
+  if (app === 'waze') {
+    window.location.href = `waze://?ll=${lat},${lng}&navigate=yes`;
+    setTimeout(() => window.open(`https://waze.com/ul?ll=${lat},${lng}&navigate=yes`, '_blank'), 1500);
+  } else if (app === 'apple') {
+    window.location.href = `maps://?daddr=${lat},${lng}&dirflg=d`;
+  } else {
+    window.location.href = `comgooglemaps://?daddr=${lat},${lng}&directionsmode=driving`;
+    setTimeout(() => window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank'), 1500);
+  }
+  closeNav();
 }
 
-// ── RENDER ──
-function render(){updatePeriodUI();document.getElementById('cnt').textContent=clients.length;renderList();}
-function renderList(){
-  const q=document.getElementById('search').value.toLowerCase();
-  const f=clients.filter(c=>c.name.toLowerCase().includes(q)||addr(c).toLowerCase().includes(q));
-  if(periodActive)f.sort((a,b)=>(a.done?1:0)-(b.done?1:0));
-  const el=document.getElementById('list');
-  if(!f.length){
-    el.innerHTML=`<div class="empty">
+// ═══════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════
+function render() {
+  document.getElementById('hdrCount').textContent = clients.length;
+  document.getElementById('drawerCount').textContent = clients.length;
+  updatePeriodUI();
+  renderList();
+}
+
+function getQuery() {
+  const isMob = window.innerWidth <= 640;
+  const el = document.getElementById(isMob ? 'mobileSearch' : 'desktopSearch');
+  return el ? el.value.toLowerCase() : '';
+}
+
+function renderList() {
+  const q = getQuery();
+  let f = clients.filter(c => c.name.toLowerCase().includes(q) || fullAddr(c).toLowerCase().includes(q));
+  if (periodActive) f.sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
+
+  const html = f.length === 0 ? `
+    <div class="empty-state">
       <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0L6.343 16.657a8 8 0 1111.314 0z"/><circle cx="12" cy="11" r="3"/></svg>
-      <p>${q?'Aucun résultat trouvé':'Aucun client pour l\'instant.<br>Appuyez sur <b style="color:var(--accent)">+</b> en bas à droite !'}</p>
+      <p>${q ? 'Aucun résultat' : 'Aucun client.<br>Appuyez sur <b style="color:var(--accent)">+</b> pour en ajouter un !'}</p>
+    </div>` : f.map(c => cardHtml(c)).join('');
+
+  const dl = document.getElementById('desktopList');
+  const ml = document.getElementById('mobileList');
+  if (dl) dl.innerHTML = html;
+  if (ml) ml.innerHTML = html;
+}
+
+function cardHtml(c) {
+  const done = !!c.done;
+  const avatar = c.photo
+    ? `<img class="cc-photo" src="${c.photo}" alt="">`
+    : `<div class="cc-av" style="background:${done?'rgba(46,213,115,.15)':c.color+'22'};color:${done?'#2ed573':c.color}">${done?`<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>`:init(c.name)}</div>`;
+  return `<div class="cc${activeId===c.id?' active':''}${done?' done-c':''}" onclick="focusClient('${c.id}')">
+    ${avatar}
+    <div class="cc-info">
+      <div class="cc-name">${esc(c.name)}</div>
+      <div class="cc-addr">${esc(fullAddr(c))}</div>
+    </div>
+    <div class="done-check"><svg fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div>
+    ${periodActive ? `
+      <button class="btn-val${done?' done-state':''}" onclick="event.stopPropagation();toggleDone('${c.id}')">
+        <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+        ${done?'Validé':'Valider'}
+      </button>` : `
+      <div class="cc-actions">
+        ${c.lat ? `<button class="ib nav" onclick="event.stopPropagation();openNav('${c.id}')" title="Naviguer"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg></button>` : ''}
+        <button class="ib" onclick="event.stopPropagation();openEdit('${c.id}')" title="Modifier"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="ib del" onclick="event.stopPropagation();delClient('${c.id}')" title="Supprimer"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2"/></svg></button>
+      </div>`}
+  </div>`;
+}
+
+function focusClient(id) {
+  setActive(id);
+  const c = clients.find(x => x.id === id);
+  if (!c?.lat) return;
+  map.flyTo([c.lat, c.lng], 17, { duration: 1.1 });
+  setTimeout(() => { if (markers[id]) markers[id].openPopup(); }, 1100);
+  // Collapse drawer on mobile
+  if (window.innerWidth <= 640) collapseDrawer();
+}
+function setActive(id) { activeId = id; renderList(); }
+
+// ═══════════════════════════════════════════
+// ADD / EDIT MODAL
+// ═══════════════════════════════════════════
+function buildColorPicker() {
+  document.getElementById('colorPicker').innerHTML = COLORS.map(c =>
+    `<div class="clr${selColor===c?' sel':''}" style="background:${c}" onclick="pickColor('${c}')"></div>`
+  ).join('');
+}
+function pickColor(c) { selColor = c; buildColorPicker(); }
+
+function openAdd() {
+  editId = null; acCoords = null; photoData = null; selColor = COLORS[0];
+  document.getElementById('moAddTitle').textContent = 'Nouveau client';
+  ['fName','fPhone','fAddr','fCity','fZip','fNote'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('photoPreview').classList.remove('show');
+  document.getElementById('photoRemoveBtn').classList.remove('show');
+  document.getElementById('photoInput').value = '';
+  setGeoStatus('', '');
+  buildColorPicker();
+  openOverlay('moAdd');
+  setTimeout(() => document.getElementById('fName').focus(), 400);
+}
+function openEdit(id) {
+  const c = clients.find(x => x.id === id);
+  if (!c) return;
+  editId = id; acCoords = { lat: c.lat, lng: c.lng }; selColor = c.color || COLORS[0]; photoData = c.photo || null;
+  document.getElementById('moAddTitle').textContent = 'Modifier le client';
+  document.getElementById('fName').value = c.name || '';
+  document.getElementById('fPhone').value = c.phone || '';
+  document.getElementById('fAddr').value = c.address || '';
+  document.getElementById('fCity').value = c.city || '';
+  document.getElementById('fZip').value = c.zip || '';
+  document.getElementById('fNote').value = c.note || '';
+  if (photoData) {
+    document.getElementById('photoPreview').src = photoData;
+    document.getElementById('photoPreview').classList.add('show');
+    document.getElementById('photoRemoveBtn').classList.add('show');
+  } else {
+    document.getElementById('photoPreview').classList.remove('show');
+    document.getElementById('photoRemoveBtn').classList.remove('show');
+  }
+  if (c.lat) setGeoStatus('s', '✓ Position enregistrée');
+  else setGeoStatus('', '');
+  buildColorPicker(); map.closePopup();
+  openOverlay('moAdd');
+}
+function closeAdd() { closeOverlay('moAdd'); hideDrop(); }
+
+// ═══════════════════════════════════════════
+// PHOTO
+// ═══════════════════════════════════════════
+function onPhotoChange(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    compressImage(ev.target.result, 400, 0.65, b64 => {
+      photoData = b64;
+      document.getElementById('photoPreview').src = b64;
+      document.getElementById('photoPreview').classList.add('show');
+      document.getElementById('photoRemoveBtn').classList.add('show');
+    });
+  };
+  reader.readAsDataURL(file);
+}
+function removePhoto() {
+  photoData = null;
+  document.getElementById('photoPreview').classList.remove('show');
+  document.getElementById('photoRemoveBtn').classList.remove('show');
+  document.getElementById('photoInput').value = '';
+}
+function compressImage(src, maxW, quality, cb) {
+  const img = new Image();
+  img.onload = () => {
+    const ratio = Math.min(1, maxW / img.width);
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width * ratio;
+    canvas.height = img.height * ratio;
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    cb(canvas.toDataURL('image/jpeg', quality));
+  };
+  img.src = src;
+}
+
+// ═══════════════════════════════════════════
+// GEOCODING WITH AUTOCOMPLETE
+// ═══════════════════════════════════════════
+function onAddrInput() {
+  clearTimeout(acTimer);
+  acCoords = null;
+  const v = document.getElementById('fAddr').value.trim();
+  if (v.length < 3) { hideDrop(); setGeoStatus('', ''); return; }
+  setGeoStatus('l', '<span class="spin"></span> Recherche...');
+  acTimer = setTimeout(() => fetchSuggestions(v), 500);
+}
+
+async function fetchSuggestions(q) {
+  try {
+    const r = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=${encodeURIComponent(q)}`,
+      { headers: { 'Accept-Language': 'fr' } }
+    );
+    const data = await r.json();
+    if (data.length === 0) { setGeoStatus('e', '✗ Aucun résultat'); hideDrop(); return; }
+    showDrop(data);
+    setGeoStatus('', '');
+  } catch { setGeoStatus('e', '✗ Erreur réseau'); }
+}
+
+function showDrop(results) {
+  const drop = document.getElementById('acDrop');
+  drop.innerHTML = results.map((r, i) => {
+    const a = r.address;
+    const road = a.road || a.pedestrian || a.footway || '';
+    const num = a.house_number || '';
+    const city = a.city || a.town || a.village || a.municipality || '';
+    const postcode = a.postcode || '';
+    const mainLine = [num, road].filter(Boolean).join(' ') || r.display_name.split(',')[0];
+    const subLine = [postcode, city].filter(Boolean).join(' ');
+    return `<div class="ac-item" onclick="pickSuggestion(${i})">
+      <strong>${esc(mainLine)}</strong>
+      <small>${esc(subLine || r.display_name)}</small>
     </div>`;
+  }).join('');
+  drop._results = results;
+  drop.classList.add('show');
+}
+
+function pickSuggestion(i) {
+  const drop = document.getElementById('acDrop');
+  const r = drop._results[i];
+  const a = r.address;
+  const road = a.road || a.pedestrian || a.footway || '';
+  const num = a.house_number || '';
+  const city = a.city || a.town || a.village || a.municipality || '';
+  const postcode = a.postcode || '';
+  const fullLine = [num, road].filter(Boolean).join(' ') || r.display_name.split(',')[0];
+  document.getElementById('fAddr').value = fullLine;
+  document.getElementById('fCity').value = city;
+  document.getElementById('fZip').value = postcode;
+  acCoords = { lat: parseFloat(r.lat), lng: parseFloat(r.lon) };
+  setGeoStatus('s', '✓ Adresse localisée avec précision');
+  hideDrop();
+}
+
+function hideDrop() {
+  const d = document.getElementById('acDrop');
+  d.classList.remove('show');
+  d.innerHTML = '';
+}
+
+function setGeoStatus(type, html) {
+  const e = document.getElementById('geoStatus');
+  e.className = 'geo-status' + (type ? ' ' + type : '');
+  e.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════
+// SAVE CLIENT
+// ═══════════════════════════════════════════
+function saveClient() {
+  const name = document.getElementById('fName').value.trim();
+  if (!name) { toast('Le nom est requis', 'err'); return; }
+  if (!acCoords) {
+    toast('Sélectionnez une adresse dans les suggestions', 'err');
     return;
   }
-  el.innerHTML=f.map(c=>`
-    <div class="cc${activeId===c.id?' active':''}${c.done?' done':''}" onclick="focus2('${c.id}')">
-      <div class="ca" style="background:${c.done?'rgba(46,213,115,.15)':c.color+'22'};color:${c.done?'#2ed573':c.color}">
-        ${c.done?`<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>`:init(c.name)}
-      </div>
-      <div class="ci">
-        <div class="cn">${esc(c.name)}</div>
-        <div class="cad">${esc(addr(c))}</div>
-      </div>
-      <div class="done-badge"><svg fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div>
-      ${periodActive?`
-        <button class="btn-validate${c.done?' done-state':''}" onclick="event.stopPropagation();toggleDone('${c.id}')">
-          <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
-          ${c.done?'Validé':'Valider'}
-        </button>
-      `:`
-        <div class="cac">
-          ${c.lat?`<button class="ib nav-ib" title="Waze" onclick="event.stopPropagation();openWaze('${c.id}')">
-            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
-          </button>`:''}
-          <button class="ib" onclick="event.stopPropagation();editClient('${c.id}')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
-          <button class="ib d" onclick="event.stopPropagation();delClient('${c.id}')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2"/></svg></button>
-        </div>
-      `}
-    </div>`).join('');
-}
-
-function focus2(id){
-  setActive(id);const c=clients.find(x=>x.id===id);
-  if(!c?.lat)return;
-  map.flyTo([c.lat,c.lng],16,{duration:1.2});
-  setTimeout(()=>{if(markers[id])markers[id].openPopup();},1200);
-}
-function setActive(id){activeId=id;renderList();}
-
-// ── MODAL ──
-function buildCP(){document.getElementById('cp').innerHTML=COLORS.map(c=>`<div class="co${selColor===c.h?' sel':''}" style="background:${c.h}" onclick="pickColor('${c.h}')"></div>`).join('');}
-function pickColor(h){selColor=h;buildCP();}
-
-function openAdd(){
-  editId=null;coords=null;selColor=COLORS[0].h;
-  document.getElementById('mt').textContent='Nouveau client';
-  ['fName','fPhone','fAddr','fCity','fZip','fNote'].forEach(id=>document.getElementById(id).value='');
-  setGS('','');buildCP();document.getElementById('mo').classList.add('open');
-  setTimeout(()=>document.getElementById('fName').focus(),400);
-}
-function editClient(id){
-  const c=clients.find(x=>x.id===id);if(!c)return;
-  editId=id;coords={lat:c.lat,lng:c.lng};selColor=c.color||COLORS[0].h;
-  document.getElementById('mt').textContent='Modifier le client';
-  document.getElementById('fName').value=c.name||'';
-  document.getElementById('fPhone').value=c.phone||'';
-  document.getElementById('fAddr').value=c.address||'';
-  document.getElementById('fCity').value=c.city||'';
-  document.getElementById('fZip').value=c.zip||'';
-  document.getElementById('fNote').value=c.note||'';
-  setGS('s','✓ Adresse enregistrée');buildCP();
-  document.getElementById('mo').classList.add('open');
-}
-function closeModal(){document.getElementById('mo').classList.remove('open');clearTimeout(gTimer);}
-
-function onAddr(){
-  clearTimeout(gTimer);coords=null;
-  if(document.getElementById('fAddr').value.trim().length<4){setGS('','');return;}
-  setGS('l','<div class="spin"></div>');
-  gTimer=setTimeout(geocode,900);
-}
-async function geocode(){
-  const a=document.getElementById('fAddr').value.trim();
-  const ci=document.getElementById('fCity').value.trim();
-  const z=document.getElementById('fZip').value.trim();
-  const full=[a,z,ci].filter(Boolean).join(', ');
-  setGS('l','<div class="spin"></div> Localisation en cours...');
-  try{
-    const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(full)}&limit=1`,{headers:{'Accept-Language':'fr'}});
-    const d=await r.json();
-    if(d.length){coords={lat:+d[0].lat,lng:+d[0].lon};setGS('s','✓ Adresse localisée sur la carte');}
-    else{coords=null;setGS('e','✗ Adresse introuvable — vérifiez l\'orthographe');}
-  }catch{setGS('e','✗ Erreur réseau');}
-}
-function setGS(type,html){const e=document.getElementById('gs');e.className='gs'+(type?' '+type:'');e.innerHTML=html;}
-
-async function save(){
-  const name=document.getElementById('fName').value.trim();
-  if(!name){toast('Le nom est requis','error');return;}
-  if(document.getElementById('fAddr').value.trim()&&!coords){await geocode();}
-  const c={
-    id:editId||(Date.now().toString(36)+Math.random().toString(36).slice(2)),
-    name,phone:document.getElementById('fPhone').value.trim(),
-    address:document.getElementById('fAddr').value.trim(),
-    city:document.getElementById('fCity').value.trim(),
-    zip:document.getElementById('fZip').value.trim(),
-    note:document.getElementById('fNote').value.trim(),
-    color:selColor,lat:coords?.lat||null,lng:coords?.lng||null,
-    done:editId?(clients.find(x=>x.id===editId)?.done||false):false
+  const c = {
+    id: editId || (Date.now().toString(36) + Math.random().toString(36).slice(2)),
+    name,
+    phone: document.getElementById('fPhone').value.trim(),
+    address: document.getElementById('fAddr').value.trim(),
+    city: document.getElementById('fCity').value.trim(),
+    zip: document.getElementById('fZip').value.trim(),
+    note: document.getElementById('fNote').value.trim(),
+    color: selColor,
+    photo: photoData,
+    lat: acCoords.lat, lng: acCoords.lng,
+    done: editId ? (clients.find(x => x.id === editId)?.done || false) : false
   };
-  if(editId){rmMarker(editId);const i=clients.findIndex(x=>x.id===editId);clients[i]=c;toast('Client modifié ✓','success');}
-  else{clients.unshift(c);toast('Client ajouté ✓','success');}
-  addMarker(c);save2disk();closeModal();render();
-  if(c.lat)setTimeout(()=>focus2(c.id),350);
+  if (editId) {
+    rmMarker(editId);
+    const i = clients.findIndex(x => x.id === editId);
+    clients[i] = c;
+    toast('Modifié ✓', 'ok');
+  } else {
+    clients.unshift(c);
+    toast('Client ajouté ✓', 'ok');
+  }
+  addMarker(c); saveData(); closeAdd(); render();
+  setTimeout(() => focusClient(c.id), 350);
 }
 
-async function delClient(id){
-  if(!confirm('Supprimer ce client ?'))return;
-  clients=clients.filter(c=>c.id!==id);rmMarker(id);
-  if(activeId===id)activeId=null;
-  save2disk();render();toast('Supprimé','error');map.closePopup();
+function delClient(id) {
+  if (!confirm('Supprimer ce client ?')) return;
+  clients = clients.filter(c => c.id !== id);
+  rmMarker(id); if (activeId === id) activeId = null;
+  saveData(); render(); toast('Supprimé', 'err'); map.closePopup();
 }
 
-function filter(){renderList();}
-function addr(c){return[c.address,c.zip,c.city].filter(Boolean).join(', ')||'—';}
-function init(n){return(n||'').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();}
-function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function toast(msg,type=''){
-  const t=document.getElementById('toast');t.textContent=msg;
-  t.className='toast'+(type?' '+type:'');t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'),2800);
+// ═══════════════════════════════════════════
+// MOBILE DRAWER
+// ═══════════════════════════════════════════
+let drawerState = 'collapsed'; // collapsed | expanded
+const DRAWER_COLLAPSED_H = 180;
+
+function initDrawer() {
+  if (window.innerWidth > 640) return;
+  const drawer = document.getElementById('drawer');
+  const handle = document.getElementById('drawerHandle');
+
+  setDrawerHeight(DRAWER_COLLAPSED_H);
+
+  let startY = 0, startH = 0, dragging = false;
+
+  handle.addEventListener('touchstart', e => {
+    startY = e.touches[0].clientY;
+    startH = drawer.offsetHeight;
+    dragging = true;
+    drawer.style.transition = 'none';
+  }, { passive: true });
+
+  window.addEventListener('touchmove', e => {
+    if (!dragging) return;
+    const dy = startY - e.touches[0].clientY;
+    const newH = Math.max(DRAWER_COLLAPSED_H, Math.min(window.innerHeight * .78, startH + dy));
+    setDrawerHeight(newH);
+  }, { passive: true });
+
+  window.addEventListener('touchend', () => {
+    if (!dragging) return;
+    dragging = false;
+    drawer.style.transition = '';
+    const h = drawer.offsetHeight;
+    const mid = window.innerHeight * .4;
+    if (h > mid) expandDrawer(); else collapseDrawer();
+  });
 }
 
-document.getElementById('mo').addEventListener('click',function(e){if(e.target===this)closeModal();});
-document.getElementById('confirmSheet').addEventListener('click',function(e){if(e.target===this)closeConfirm();});
+function setDrawerHeight(h) {
+  document.getElementById('drawer').style.height = h + 'px';
+}
+function expandDrawer() {
+  setDrawerHeight(Math.round(window.innerHeight * .65));
+  drawerState = 'expanded';
+}
+function collapseDrawer() {
+  setDrawerHeight(DRAWER_COLLAPSED_H);
+  drawerState = 'collapsed';
+}
 
-function init2(){initMap();loadFromDisk();clients.forEach(c=>addMarker(c));render();}
-init2();
+// ═══════════════════════════════════════════
+// OVERLAYS
+// ═══════════════════════════════════════════
+function openOverlay(id) { document.getElementById(id).classList.add('open'); }
+function closeOverlay(id) { document.getElementById(id).classList.remove('open'); }
+
+// Close on backdrop click
+document.querySelectorAll('.overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) { el.classList.remove('open'); hideDrop(); } });
+});
+
+// ═══════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════
+function fullAddr(c) { return [c.address, c.zip, c.city].filter(Boolean).join(', ') || '—'; }
+function init(n) { return (n||'').split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase(); }
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function toast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast' + (type ? ' ' + type : '');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+function init() {
+  initMap();
+  loadData();
+  clients.forEach(c => addMarker(c));
+  render();
+  initDrawer();
+  updatePeriodUI();
+}
+init();
 </script>
 </body>
 </html>
