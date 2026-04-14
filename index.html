@@ -273,6 +273,34 @@ header{
 .spin{width:12px;height:12px;border:2px solid rgba(0,212,255,.2);border-top-color:var(--accent);border-radius:50%;animation:sp .6s linear infinite;display:inline-block;}
 @keyframes sp{to{transform:rotate(360deg)}}
 
+/* Manual pin */
+.manual-pin-btn{
+  display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;
+  padding:10px 14px;border-radius:11px;
+  border:1px dashed rgba(255,165,2,.4);background:rgba(255,165,2,.06);
+  color:var(--warn);font-family:'DM Sans',sans-serif;font-weight:600;font-size:13px;
+  cursor:pointer;transition:all .2s;
+}
+.manual-pin-btn:hover{background:rgba(255,165,2,.12);}
+.manual-pin-btn.done{border-color:rgba(46,213,115,.4);background:rgba(46,213,115,.06);color:var(--ok);}
+.manual-pin-btn svg{width:16px;height:16px;flex-shrink:0;}
+
+/* Map pin mode banner */
+.pin-mode-banner{
+  position:fixed;top:0;left:0;right:0;
+  background:rgba(255,165,2,.95);backdrop-filter:blur(8px);
+  color:#000;font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;
+  padding:14px 16px;padding-top:calc(14px + var(--safe-top));
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  z-index:9999;transform:translateY(-100%);transition:transform .3s cubic-bezier(.34,1.2,.64,1);
+}
+.pin-mode-banner.show{transform:translateY(0);}
+.pin-mode-banner span{flex:1;}
+.pin-mode-cancel{padding:7px 14px;border-radius:9px;border:2px solid rgba(0,0,0,.2);background:rgba(0,0,0,.1);color:#000;font-family:'DM Sans',sans-serif;font-weight:700;font-size:13px;cursor:pointer;}
+
+/* Crosshair cursor on map during pin mode */
+.pin-mode #map{cursor:crosshair!important;}
+
 /* ══ MOBILE ══ */
 @media(max-width:640px){
   .sidebar{display:none;}
@@ -387,9 +415,13 @@ header{
 
       <div class="fg">
         <label class="fl">Adresse (avec suggestions)</label>
-        <input class="fi" id="fAddr" placeholder="Commencez à taper l'adresse..." type="text" autocomplete="off" oninput="onAddrInput()">
+        <input class="fi" id="fAddr" placeholder="Ex: 12 rue de la Paix, Lyon..." type="text" autocomplete="off" oninput="onAddrInput()">
         <div class="autocomplete-drop" id="acDrop"></div>
         <div class="geo-status" id="geoStatus"></div>
+        <button type="button" class="manual-pin-btn" id="manualPinBtn" onclick="startManualPin()">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+          📍 Placer manuellement sur la carte
+        </button>
       </div>
 
       <div class="frow">
@@ -461,6 +493,12 @@ header{
     <button class="alldone-new" onclick="doReset();closeOverlay('allDone')">Nouvelle période</button>
     <button class="alldone-close" onclick="closeOverlay('allDone')">Fermer</button>
   </div>
+</div>
+
+<!-- PIN MODE BANNER -->
+<div class="pin-mode-banner" id="pinBanner">
+  <span>👆 Appuyez sur la carte pour placer le marqueur</span>
+  <button class="pin-mode-cancel" onclick="cancelManualPin()">Annuler</button>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -760,6 +798,7 @@ function openAdd() {
   document.getElementById('photoInput').value = '';
   setGeoStatus('', '');
   buildColorPicker();
+  updatePinBtn();
   openOverlay('moAdd');
   setTimeout(() => document.getElementById('fName').focus(), 400);
 }
@@ -785,6 +824,7 @@ function openEdit(id) {
   if (c.lat) setGeoStatus('s', '✓ Position enregistrée');
   else setGeoStatus('', '');
   buildColorPicker(); map.closePopup();
+  updatePinBtn();
   openOverlay('moAdd');
 }
 function closeAdd() { closeOverlay('moAdd'); hideDrop(); }
@@ -826,64 +866,75 @@ function compressImage(src, maxW, quality, cb) {
 }
 
 // ═══════════════════════════════════════════
-// GEOCODING WITH AUTOCOMPLETE
+// GEOCODING — Photon API (meilleur pour FR)
 // ═══════════════════════════════════════════
 function onAddrInput() {
   clearTimeout(acTimer);
   acCoords = null;
+  updatePinBtn();
   const v = document.getElementById('fAddr').value.trim();
   if (v.length < 3) { hideDrop(); setGeoStatus('', ''); return; }
   setGeoStatus('l', '<span class="spin"></span> Recherche...');
-  acTimer = setTimeout(() => fetchSuggestions(v), 500);
+  acTimer = setTimeout(() => fetchSuggestions(v), 400);
 }
 
 async function fetchSuggestions(q) {
   try {
-    const r = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=${encodeURIComponent(q)}`,
-      { headers: { 'Accept-Language': 'fr' } }
-    );
+    // Photon — moteur de géocodage basé sur OSM, bien meilleur pour les adresses françaises
+    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=fr`;
+    const r = await fetch(url);
     const data = await r.json();
-    if (data.length === 0) { setGeoStatus('e', '✗ Aucun résultat'); hideDrop(); return; }
-    showDrop(data);
+    const features = data.features || [];
+    if (features.length === 0) {
+      setGeoStatus('e', '✗ Aucun résultat — essayez le placement manuel 📍');
+      hideDrop(); return;
+    }
+    showDrop(features);
     setGeoStatus('', '');
-  } catch { setGeoStatus('e', '✗ Erreur réseau'); }
+  } catch {
+    setGeoStatus('e', '✗ Erreur réseau');
+  }
 }
 
-function showDrop(results) {
+function showDrop(features) {
   const drop = document.getElementById('acDrop');
-  drop.innerHTML = results.map((r, i) => {
-    const a = r.address;
-    const road = a.road || a.pedestrian || a.footway || '';
-    const num = a.house_number || '';
-    const city = a.city || a.town || a.village || a.municipality || '';
-    const postcode = a.postcode || '';
-    const mainLine = [num, road].filter(Boolean).join(' ') || r.display_name.split(',')[0];
-    const subLine = [postcode, city].filter(Boolean).join(' ');
+  drop.innerHTML = features.map((f, i) => {
+    const p = f.properties;
+    const num = p.housenumber || '';
+    const road = p.street || p.name || '';
+    const city = p.city || p.town || p.village || p.county || '';
+    const postcode = p.postcode || '';
+    const country = p.country || '';
+    const mainLine = [num, road].filter(Boolean).join(' ') || p.name || '';
+    const subLine = [postcode, city, country !== 'France' ? country : ''].filter(Boolean).join(' ');
     return `<div class="ac-item" onclick="pickSuggestion(${i})">
-      <strong>${esc(mainLine)}</strong>
-      <small>${esc(subLine || r.display_name)}</small>
+      <strong>${esc(mainLine || city)}</strong>
+      <small>${esc(subLine)}</small>
     </div>`;
   }).join('');
-  drop._results = results;
+  drop._features = features;
   drop.classList.add('show');
 }
 
 function pickSuggestion(i) {
   const drop = document.getElementById('acDrop');
-  const r = drop._results[i];
-  const a = r.address;
-  const road = a.road || a.pedestrian || a.footway || '';
-  const num = a.house_number || '';
-  const city = a.city || a.town || a.village || a.municipality || '';
-  const postcode = a.postcode || '';
-  const fullLine = [num, road].filter(Boolean).join(' ') || r.display_name.split(',')[0];
-  document.getElementById('fAddr').value = fullLine;
+  const f = drop._features[i];
+  const p = f.properties;
+  const [lng, lat] = f.geometry.coordinates;
+  const num = p.housenumber || '';
+  const road = p.street || p.name || '';
+  const city = p.city || p.town || p.village || p.county || '';
+  const postcode = p.postcode || '';
+  const mainLine = [num, road].filter(Boolean).join(' ') || p.name || '';
+  document.getElementById('fAddr').value = mainLine;
   document.getElementById('fCity').value = city;
   document.getElementById('fZip').value = postcode;
-  acCoords = { lat: parseFloat(r.lat), lng: parseFloat(r.lon) };
-  setGeoStatus('s', '✓ Adresse localisée avec précision');
+  acCoords = { lat, lng };
+  setGeoStatus('s', '✓ Adresse localisée');
+  updatePinBtn();
   hideDrop();
+  // Centrer la carte sur l'adresse trouvée
+  map.flyTo([lat, lng], 16, { duration: 1 });
 }
 
 function hideDrop() {
@@ -898,29 +949,138 @@ function setGeoStatus(type, html) {
   e.innerHTML = html;
 }
 
+function updatePinBtn() {
+  const btn = document.getElementById('manualPinBtn');
+  if (!btn) return;
+  if (acCoords) {
+    btn.className = 'manual-pin-btn done';
+    btn.innerHTML = `<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> ✓ Position placée (appuyer pour replacer)`;
+  } else {
+    btn.className = 'manual-pin-btn';
+    btn.innerHTML = `<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg> 📍 Placer manuellement sur la carte`;
+  }
+}
+
+// ═══════════════════════════════════════════
+// MANUAL PIN PLACEMENT
+// ═══════════════════════════════════════════
+let manualPinMode = false;
+let tempMarker = null;
+
+function startManualPin() {
+  // Fermer le modal, activer le mode pin
+  closeOverlay('moAdd');
+  manualPinMode = true;
+  document.body.classList.add('pin-mode');
+  document.getElementById('pinBanner').classList.add('show');
+  // Centre la carte sur la dernière position connue ou France
+  if (acCoords) map.flyTo([acCoords.lat, acCoords.lng], 16, { duration: .8 });
+  else if (clients.length > 0 && clients[0].lat) map.flyTo([clients[0].lat, clients[0].lng], 14);
+  map.once('click', onMapPinClick);
+}
+
+function onMapPinClick(e) {
+  if (!manualPinMode) return;
+  const { lat, lng } = e.latlng;
+  acCoords = { lat, lng };
+  // Afficher un marqueur temporaire
+  if (tempMarker) map.removeLayer(tempMarker);
+  tempMarker = L.marker([lat, lng], { icon: mkIcon('#ffa502', false) }).addTo(map);
+  // Reverse geocode pour récupérer l'adresse
+  reverseGeocode(lat, lng);
+  stopManualPin();
+  // Réouvrir le modal
+  setTimeout(() => openOverlay('moAdd'), 200);
+}
+
+function stopManualPin() {
+  manualPinMode = false;
+  document.body.classList.remove('pin-mode');
+  document.getElementById('pinBanner').classList.remove('show');
+  map.off('click', onMapPinClick);
+}
+
+function cancelManualPin() {
+  stopManualPin();
+  setTimeout(() => openOverlay('moAdd'), 200);
+}
+
+async function reverseGeocode(lat, lng) {
+  setGeoStatus('l', '<span class="spin"></span> Récupération de l\'adresse...');
+  try {
+    const r = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
+      { headers: { 'Accept-Language': 'fr' } }
+    );
+    const d = await r.json();
+    if (d && d.address) {
+      const a = d.address;
+      const road = a.road || a.pedestrian || a.footway || a.suburb || '';
+      const num = a.house_number || '';
+      const city = a.city || a.town || a.village || a.municipality || '';
+      const postcode = a.postcode || '';
+      const mainLine = [num, road].filter(Boolean).join(' ');
+      if (mainLine) document.getElementById('fAddr').value = mainLine;
+      if (city) document.getElementById('fCity').value = city;
+      if (postcode) document.getElementById('fZip').value = postcode;
+      setGeoStatus('s', '✓ Position placée manuellement');
+    } else {
+      setGeoStatus('s', '✓ Position placée manuellement');
+    }
+  } catch {
+    setGeoStatus('s', '✓ Position placée manuellement');
+  }
+  updatePinBtn();
+  if (tempMarker) { map.removeLayer(tempMarker); tempMarker = null; }
+}
+
 // ═══════════════════════════════════════════
 // SAVE CLIENT
 // ═══════════════════════════════════════════
-function saveClient() {
+async function saveClient() {
   const name = document.getElementById('fName').value.trim();
   if (!name) { toast('Le nom est requis', 'err'); return; }
-  if (!acCoords) {
-    toast('Sélectionnez une adresse dans les suggestions', 'err');
-    return;
+
+  const addrVal = document.getElementById('fAddr').value.trim();
+  const cityVal = document.getElementById('fCity').value.trim();
+  const zipVal  = document.getElementById('fZip').value.trim();
+
+  // Si pas de coords (pas de suggestion cliquée), on tente un géocodage direct
+  if (!acCoords && addrVal) {
+    setGeoStatus('l', '<span class="spin"></span> Localisation...');
+    const full = [addrVal, zipVal, cityVal].filter(Boolean).join(', ');
+    try {
+      const r = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(full)}`,
+        { headers: { 'Accept-Language': 'fr' } }
+      );
+      const d = await r.json();
+      if (d.length) {
+        acCoords = { lat: parseFloat(d[0].lat), lng: parseFloat(d[0].lon) };
+        setGeoStatus('s', '✓ Adresse localisée');
+      } else {
+        setGeoStatus('e', '✗ Adresse introuvable — client sauvegardé sans marqueur');
+      }
+    } catch {
+      setGeoStatus('e', '✗ Erreur réseau — client sauvegardé sans marqueur');
+    }
   }
+
   const c = {
     id: editId || (Date.now().toString(36) + Math.random().toString(36).slice(2)),
     name,
     phone: document.getElementById('fPhone').value.trim(),
-    address: document.getElementById('fAddr').value.trim(),
-    city: document.getElementById('fCity').value.trim(),
-    zip: document.getElementById('fZip').value.trim(),
+    address: addrVal,
+    city: cityVal,
+    zip: zipVal,
     note: document.getElementById('fNote').value.trim(),
     color: selColor,
     photo: photoData,
-    lat: acCoords.lat, lng: acCoords.lng,
+    lat: acCoords ? acCoords.lat : null,
+    lng: acCoords ? acCoords.lng : null,
     done: editId ? (clients.find(x => x.id === editId)?.done || false) : false
   };
+
   if (editId) {
     rmMarker(editId);
     const i = clients.findIndex(x => x.id === editId);
@@ -930,8 +1090,9 @@ function saveClient() {
     clients.unshift(c);
     toast('Client ajouté ✓', 'ok');
   }
+
   addMarker(c); saveData(); closeAdd(); render();
-  setTimeout(() => focusClient(c.id), 350);
+  if (c.lat) setTimeout(() => focusClient(c.id), 350);
 }
 
 function delClient(id) {
